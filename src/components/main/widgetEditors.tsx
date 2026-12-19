@@ -209,6 +209,8 @@ export function DecoEditor({ conf, onClose }: { conf: WidgetConf; onClose?: () =
   const anim = (conf.settings.anim as WidgetAnim) ?? 'none';
   const animSpeed = (conf.settings.animSpeed as number) ?? 1;
   const animSize = (conf.settings.animSize as number) ?? 1;
+  const clickMode = (conf.settings.clickMode as string) ?? 'none';       // 클릭하면 다른 이미지로
+  const clickHold = (conf.settings.clickHold as number) ?? 1.2;
   const inputId = `decoF-${conf.id}`;
 
   const set = (patch: Record<string, unknown>) =>
