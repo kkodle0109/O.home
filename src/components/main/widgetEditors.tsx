@@ -311,6 +311,31 @@ export function DecoEditor({ conf, onClose }: { conf: WidgetConf; onClose?: () =
        {/* 애니메이션 — 둥실 / 살랑 / 통통 */}
       <AnimFields anim={anim} speed={animSpeed} size={animSize} onChange={p => set(p)} />
             {/* 창 모양으로 표시 — 맥 스타일 창에 담고, 방문자가 닫고 열 수 있게 한다 */}
+            {/* 클릭하면 다른 이미지로 바꾸기 */}
+      <div style={{ display: 'grid', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="cp-lb">클릭하면</span>
+          <div className="mini-seg">
+            {([['none', '그대로'], ['next', '다음 이미지'], ['random', '랜덤'], ['flash', '잠깐 바꿨다 돌아옴']] as const).map(([v, label]) => (
+              <button key={v} className={clickMode === v ? 'on' : ''}
+                onClick={() => set({ clickMode: v === 'none' ? undefined : v })}>{label}</button>
+            ))}
+          </div>
+          {clickMode === 'flash' && (
+            <>
+              <span className="cp-lb">유지 시간</span>
+              <KStep value={Math.round(clickHold * 1000)} min={300} max={5000} step={100} suffix="ms"
+                onChange={v => set({ clickHold: v / 1000 })} />
+            </>
+          )}
+        </div>
+        {clickMode !== 'none' && (
+          <p className="hint" style={{ margin: 0 }}>
+            {slides.length < 2 ? '이미지를 2장 이상 넣어야 바뀝니다. ' : ''}
+            클릭 모드에서는 자동 넘김과 이미지 링크가 꺼집니다
+          </p>
+        )}
+      </div>
       <div style={{ display: 'grid', gap: 8 }}>
         <KCheck label="창 모양으로 표시 (방문자가 닫고 열 수 있음)" checked={!!conf.settings.win}
           onChange={v => set({ win: v || undefined })} />
