@@ -7,7 +7,6 @@ import { useBlobUrl } from '@/lib/blobStore';
 import { Modal } from '@/components/ui/Modal';
 
 export interface CatcherSettings {
-  export interface CatcherSettings {
   dolls?: string[];
   prizes?: string[];
   color?: string;
