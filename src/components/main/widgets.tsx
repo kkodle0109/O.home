@@ -483,6 +483,8 @@ function ContainImg({ fileRef, rounded, onActivate }: {
   );
 }
 
+type ClickMode = 'none' | 'next' | 'random' | 'flash';
+
 export function DecoWidget({ conf }: { conf: WidgetConf }) {
   const { isAdmin } = useAuth();
   const { editOn } = useMainStore();
@@ -495,15 +497,31 @@ export function DecoWidget({ conf }: { conf: WidgetConf }) {
   // 여러 장 슬라이드 (v2.0) — 한 장만 넣던 옛 저장분도 같은 목록으로 읽힌다
   const slides = decoSlides(conf.settings);
   const sec = (conf.settings.interval as number) ?? 5;
+
+  // 클릭 — 이미지를 누르면 다른 이미지로 바꾼다 (설정에 값이 없으면 '그대로')
+  const clickMode = (conf.settings.clickMode as ClickMode) ?? 'none';
+  const clickHold = Math.max(0.3, (conf.settings.clickHold as number) ?? 1.2);   // 잠깐 바꿨다 돌아옴의 유지 시간(초)
   const [idx, setIdx] = useState(0);
+  const [swapKey, setSwapKey] = useState(0);            // 바뀔 때마다 올라가며 등장 효과를 다시 켠다
+  const flashTimer = useRef<number | null>(null);
+  const flashN = useRef(0);
   const cur = slides[Math.min(idx, slides.length - 1)];
-  // 자동 넘김 — 편집 중이거나 설정 모달이 열려 있으면 멈춘다 (위치를 맞추는 중이라)
+
+  // 자동 넘김 — 편집 중이거나 설정 모달이 열려 있거나 클릭 모드면 멈춘다
   useEffect(() => {
-    if (slides.length < 2 || editOn || open) return;
+    if (slides.length < 2 || editOn || open || clickMode !== 'none') return;
     const t = setInterval(() => setIdx(i => (i + 1) % slides.length), Math.max(1, sec) * 1000);
     return () => clearInterval(t);
-  }, [slides.length, sec, editOn, open]);
+  }, [slides.length, sec, editOn, open, clickMode]);
   useEffect(() => { if (idx >= slides.length) setIdx(0); }, [slides.length, idx]);
+
+  // 클릭 모드가 바뀌면 처음 이미지로 되돌리고, 돌아올 예정이던 타이머도 끈다
+  useEffect(() => {
+    if (flashTimer.current) { clearTimeout(flashTimer.current); flashTimer.current = null; }
+    setIdx(0);
+  }, [clickMode]);
+  useEffect(() => () => { if (flashTimer.current) clearTimeout(flashTimer.current); }, []);
+
   useEditEvent(conf.id, () => setOpen(true));   // 편집은 편집모드 우클릭 「설정」 전용 (v1.9 사용자 확정)
   // 링크 이동 (v1.9 — 이미지+링크를 위젯 테두리 없이) — 링크는 장면마다 따로 (v2.0)
   const onBody = () => {
@@ -514,10 +532,41 @@ export function DecoWidget({ conf }: { conf: WidgetConf }) {
       else router.push(l);
     }
   };
+
+  // 클릭 — 다른 이미지로 바꾸기
+  const canSwap = !editOn && clickMode !== 'none' && slides.length > 1;
+  const swap = () => {
+    const n = slides.length;
+    if (n < 2) return;
+    if (clickMode === 'next') {
+      setIdx(i => (i + 1) % n);
+    } else if (clickMode === 'random') {
+      setIdx(i => {
+        let r = Math.floor(Math.random() * n);
+        if (r === i) r = (r + 1) % n;               // 방금 본 것과 같은 건 피한다
+        return r;
+      });
+    } else if (clickMode === 'flash') {
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashN.current = (flashN.current % (n - 1)) + 1;   // 2번째, 3번째 … 를 번갈아 보여 준다
+      setIdx(flashN.current);
+      flashTimer.current = window.setTimeout(() => {
+        setIdx(0);                                   // 첫 번째(평소 이미지)로 돌아온다
+        setSwapKey(k => k + 1);
+        flashTimer.current = null;
+      }, clickHold * 1000);
+    }
+    setSwapKey(k => k + 1);
+  };
+
   // 직접 정한 크기 (v2.0 사용자 요청) — 비우면 지금까지처럼 자리(그리드 칸)를 따라간다
   const wPx = conf.settings.wPx as number | undefined;
   const hPx = conf.settings.hPx as number | undefined;
-  const canGo = !editOn && !!cur?.link;
+  // 클릭 모드일 때는 이미지 클릭이 '바꾸기'를 맡고, 링크 이동은 하지 않는다
+  const canGo = !editOn && !!cur?.link && clickMode === 'none';
+  const clickable = canSwap || canGo;
+  const onPress = () => { if (canSwap) swap(); else onBody(); };
+  const popCls = swapKey > 0 ? 'deco-pop' : '';     // 처음 로드 때는 효과 없이, 바뀐 뒤부터
 
   // 애니메이션 — 설정에 값이 없으면 '없음' (기존 위젯은 그대로)
   const anim = (conf.settings.anim as WidgetAnim) ?? 'none';
@@ -549,11 +598,16 @@ export function DecoWidget({ conf }: { conf: WidgetConf }) {
             꽉 채움은 이미지가 칸을 채우므로 그대로 칸 전체, 비율 유지는 그림 픽셀 기준(투명 제외) */}
         {cur
           ? (fit === 'contain'
-            ? <ContainImg key={cur.id} fileRef={cur.imgId} rounded={rounded} onActivate={canGo ? onBody : undefined} />
+            ? (
+              <div key={cur.id} className={popCls} style={{ position: 'absolute', inset: 0 }}>
+                <ContainImg fileRef={cur.imgId} rounded={rounded} onActivate={clickable ? onPress : undefined} />
+              </div>
+            )
             : (
-              <div style={{ position: 'absolute', inset: 0, cursor: canGo ? 'var(--cur-pointer,pointer)' : undefined }}
-                onClick={canGo ? onBody : undefined}>
-                <CroppedBlobImg key={cur.id} fileRef={cur.imgId} crop={cur.crop} ph="" />
+              <div key={cur.id} className={popCls}
+                style={{ position: 'absolute', inset: 0, cursor: clickable ? 'var(--cur-pointer,pointer)' : undefined }}
+                onClick={clickable ? onPress : undefined}>
+                <CroppedBlobImg fileRef={cur.imgId} crop={cur.crop} ph="" />
               </div>
             ))
           : (
@@ -562,8 +616,8 @@ export function DecoWidget({ conf }: { conf: WidgetConf }) {
             </div>
           )}
       </div>
-      {/* 여러 장일 때만 지금 몇 번째인지 표시 — 눌러서 바로 넘길 수도 있다 (v2.0) */}
-      {slides.length > 1 && !editOn && (
+      {/* 여러 장일 때만 지금 몇 번째인지 표시 — 눌러서 바로 넘길 수도 있다 (v2.0). 클릭 모드에서는 숨긴다 */}
+      {slides.length > 1 && !editOn && clickMode === 'none' && (
         <div className="deco-dots" onClick={e => e.stopPropagation()}>
           {slides.map((sl, i) => (
             <i key={sl.id} className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} />
