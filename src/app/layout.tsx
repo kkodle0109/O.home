@@ -4,6 +4,7 @@ import "./widget-anim.css";
 import "./image-window.css";
 import "./plush-catcher.css";  
 import "./char-bubble.css"; 
+import "./emoticon.css";
 import { ThemeProvider } from '@/lib/ThemeProvider';
 import { AuthProvider } from '@/lib/auth';
 import { MainStoreProvider } from '@/lib/mainStore';
