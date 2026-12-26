@@ -1,0 +1,55 @@
+/* ===== 이모티콘 ===== */
+
+/* 댓글 속 이모티콘 */
+.emo-img { display: inline-block; vertical-align: middle; max-width: 100%; width: auto; margin: 2px; object-fit: contain; }
+.emo-ph { background: rgba(127,127,127,.12); border-radius: 8px; }
+.emo-gone { color: var(--faint); font-size: .9em; }
+
+/* 선택 팝업 — 화면 위에 따로 띄우므로 패널의 overflow에 잘리지 않는다 */
+.emo-pop {
+  position: fixed; z-index: 150; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--panel-solid, #fff); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--sh-dd); animation: fade .15s;
+}
+.emo-tabs {
+  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  padding: 8px 10px; border-bottom: 1px solid var(--line); overflow-x: auto;
+}
+.emo-tab {
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: 9px;
+  display: grid; place-items: center; border: 2px solid transparent;
+  opacity: .65; transition: .13s; color: var(--sub); font-size: 14px;
+  cursor: var(--cur-pointer, pointer);
+}
+.emo-tab:hover { opacity: 1; }
+.emo-tab.on { opacity: 1; border-color: var(--focus-bd, var(--ink)); }
+.emo-tab img { width: 28px; height: 28px; object-fit: contain; display: block; }
+.emo-gear { margin-left: auto; }
+.emo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px; overflow: auto; }
+.emo-cell {
+  aspect-ratio: 1; border-radius: 9px; padding: 4px; display: grid; place-items: center;
+  transition: .12s; cursor: var(--cur-pointer, pointer);
+}
+.emo-cell:hover { background: rgba(127,127,127,.14); }
+.emo-cell img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.emo-empty { padding: 28px 16px; text-align: center; color: var(--faint); font-size: calc(12px * var(--fs, 1)); }
+
+/* 관리창 */
+.emo-mng-pack { border: 1px solid var(--line); border-radius: 11px; padding: 12px; display: grid; gap: 10px; }
+.emo-mng-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.emo-mng-item {
+  position: relative; width: 64px; height: 64px; border-radius: 9px; overflow: hidden;
+  border: 1.5px solid var(--line);
+  background: var(--checker, repeating-conic-gradient(#c8ccd2 0% 25%, #fff 0% 50%)) 0 0 / 12px 12px; /* 투명한 곳이 보이게 */
+}
+.emo-mng-item img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.emo-mng-x {
+  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 10px; display: grid; place-items: center;
+  cursor: var(--cur-pointer, pointer);
+}
+.emo-mng-add {
+  display: grid; place-items: center; border-style: dashed; background: transparent;
+  color: var(--faint); font-size: 22px; cursor: var(--cur-pointer, pointer);
+}
+.emo-mng-add:hover { color: var(--ink); border-color: var(--steel-3); }
