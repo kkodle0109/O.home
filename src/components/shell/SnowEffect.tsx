@@ -33,7 +33,7 @@ export function SnowEffect({
   speed = 0.7,                                     // 떨어지는 속도 배율
   colors = ['#ffffff'],    // 섞어 쓸 빛 색
   glow = true,                                   // 겹치면 더 밝아지는 발광 합성
-  blur = 1.5,                                      // 전체에 추가로 거는 블러(px). 0이면 끔
+  blur = 0.5,                                      // 전체에 추가로 거는 블러(px). 0이면 끔
 }: {
   count?: number;
   speed?: number;
